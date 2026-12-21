@@ -1,0 +1,29 @@
+{
+  "luci-app-transmission-web": {
+    "description": "Access Transmission status and manage the shared download queue",
+    "read": {
+      "transmission-web": {
+        "service": [
+          "status"
+        ]
+      }
+    },
+    "write": {
+      "transmission-web": {
+        "service": [
+          "manage"
+        ]
+      }
+    }
+  },
+  "luci-app-transmission-web-config": {
+    "description": "Configure the local Transmission RPC connection",
+    "write": {
+      "transmission-web": {
+        "service": [
+          "configure"
+        ]
+      }
+    }
+  }
+}

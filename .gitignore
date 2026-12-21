@@ -1,0 +1,20 @@
+# Build artifacts
+dist/
+*.apk
+*.ipk
+
+# Local machine-specific scripts
+tests/.local.sh
+*.local.sh
+
+# Test dependencies
+node_modules/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
