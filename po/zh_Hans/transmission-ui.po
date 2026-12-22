@@ -3,6 +3,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: zh_Hans\n"
 
+msgid "Transmission UI"
+msgstr "Transmission 界面"
+
 msgid "Downloads"
 msgstr "下载"
 
@@ -52,13 +55,13 @@ msgid "Default"
 msgstr "默认"
 
 msgid "Off"
-msgstr "关闭"
+msgstr "关"
 
 msgid "Fast"
 msgstr "快速"
 
 msgid "Full"
-msgstr "完全"
+msgstr "全分配"
 
 msgid "Save"
 msgstr "保存"

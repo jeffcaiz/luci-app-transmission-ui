@@ -26,8 +26,8 @@ jobs:
         run: |
           set -euo pipefail
           sh -n build.sh tests/run.sh tests/restart.sh
-          node --check htdocs/luci-static/resources/view/transmission_service.js
-          node --check htdocs/luci-static/resources/view/transmission_web.js
+          node --check htdocs/luci-static/resources/view/transmission-ui/downloads.js
+          node --check htdocs/luci-static/resources/view/transmission-ui/service.js
           node --check tools/po2lmo.cjs
           node --check tests/lab.cjs
           for f in root/usr/share/luci/menu.d/*.json root/usr/share/rpcd/acl.d/*.json; do
@@ -37,7 +37,7 @@ jobs:
           mk_rel=$(sed -n 's/^PKG_RELEASE:=//p' Makefile)
           expected="${mk_ver}-r${mk_rel}"
           grep -Fq -- "--info version:${expected}" build.sh
-          grep -Fq -- "dist/luci-app-transmission-web-${expected}.apk" build.sh
+          grep -Fq -- "dist/luci-app-transmission-ui-${expected}.apk" build.sh
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             if [ "${GITHUB_REF_NAME}" != "v${mk_ver}" ] && [ "${GITHUB_REF_NAME}" != "v${expected}" ]; then
               echo "Tag ${GITHUB_REF_NAME} does not match Makefile version (v${mk_ver} or v${expected})" >&2
@@ -46,7 +46,7 @@ jobs:
           fi
 
       - name: Compile LuCI i18n catalog
-        run: node tools/po2lmo.cjs po/zh_Hans/transmission-web.po root/usr/lib/lua/luci/i18n/transmission-web.zh-cn.lmo
+        run: node tools/po2lmo.cjs po/zh_Hans/transmission-ui.po root/usr/lib/lua/luci/i18n/transmission-ui.zh-cn.lmo
 
       - name: Build noarch APK in Alpine 3.23
         run: |
@@ -58,7 +58,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: luci-app-transmission-web-apk
+          name: luci-app-transmission-ui-apk
           path: |
             dist/*.apk
             dist/SHA256SUMS
@@ -75,7 +75,7 @@ jobs:
       - name: Download APK artifact
         uses: actions/download-artifact@v4
         with:
-          name: luci-app-transmission-web-apk
+          name: luci-app-transmission-ui-apk
           path: dist
 
       - name: Verify and prepare release checksums

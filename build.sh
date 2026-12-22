@@ -4,15 +4,29 @@
 set -eu
 cd "$(dirname "$0")"
 stage=$(mktemp -d)
-trap 'rm -rf "$stage"' EXIT
+hook="$stage.hook"
+trap 'rm -rf "$stage" "$hook"' EXIT
 mkdir -p "$stage/www" dist
 cp -R root/usr "$stage/"
 cp -R htdocs/. "$stage/www/"
 find "$stage" -type d -exec chmod 755 {} +
 find "$stage" -type f -exec chmod 644 {} +
-apk mkpkg --info name:luci-app-transmission-web --info version:0.5.1-r3 \
+
+cat >"$hook" <<'EOF'
+#!/bin/sh
+rm -f /tmp/luci-indexcache.*
+rm -rf /tmp/luci-modulecache/
+[ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd reload >/dev/null 2>&1 || true
+exit 0
+EOF
+chmod 755 "$hook"
+
+apk mkpkg --info name:luci-app-transmission-ui --info version:0.5.2-r1 \
  --info arch:noarch --info license:Apache-2.0 \
- --info "description:Transmission downloads tab with LuCI session authentication" \
- --info 'depends:luci-base transmission-daemon transmission-web ucode-mod-socket !luci-app-transmission' \
- --files "$stage" --output dist/luci-app-transmission-web-0.5.1-r3.apk
+ --info "description:Transmission Web UI embedded in LuCI with session authentication" \
+ --info 'depends:luci-base transmission-daemon transmission-web ucode-mod-socket' \
+ --script post-install:"$hook" \
+ --script post-upgrade:"$hook" \
+ --script post-deinstall:"$hook" \
+ --files "$stage" --output dist/luci-app-transmission-ui-0.5.2-r1.apk
 sha256sum dist/*.apk > dist/SHA256SUMS

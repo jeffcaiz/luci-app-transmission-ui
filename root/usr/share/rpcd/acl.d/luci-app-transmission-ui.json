@@ -1,15 +1,15 @@
 {
-  "luci-app-transmission-web": {
+  "luci-app-transmission-ui": {
     "description": "Access Transmission status and manage the shared download queue",
     "read": {
-      "transmission-web": {
+      "transmission-ui": {
         "service": [
           "status"
         ]
       }
     },
     "write": {
-      "transmission-web": {
+      "transmission-ui": {
         "service": [
           "manage"
         ]

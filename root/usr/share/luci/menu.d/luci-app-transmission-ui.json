@@ -1,50 +1,50 @@
 {
-  "admin/services/transmission": {
-    "title": "Transmission",
+  "admin/services/transmission-ui": {
+    "title": "Transmission UI",
     "action": {
       "type": "firstchild"
     },
     "depends": {
       "acl": [
-        "luci-app-transmission-web"
+        "luci-app-transmission-ui"
       ]
     }
   },
-  "admin/services/transmission/downloads": {
+  "admin/services/transmission-ui/downloads": {
     "title": "Downloads",
     "order": 10,
     "action": {
       "type": "view",
-      "path": "transmission_web"
+      "path": "transmission-ui/downloads"
     },
     "depends": {
       "acl": [
-        "luci-app-transmission-web"
+        "luci-app-transmission-ui"
       ]
     }
   },
-  "admin/services/transmission/settings": {
+  "admin/services/transmission-ui/service": {
     "title": "Service",
     "order": 20,
     "action": {
       "type": "view",
-      "path": "transmission_service"
+      "path": "transmission-ui/service"
     },
     "depends": {
       "acl": [
-        "luci-app-transmission-web"
+        "luci-app-transmission-ui"
       ]
     }
   },
-  "admin/services/transmission/bridge": {
+  "admin/services/transmission-ui/bridge": {
     "action": {
       "type": "function",
-      "module": "luci.controller.transmission_web",
+      "module": "luci.controller.transmission_ui",
       "function": "request"
     },
     "depends": {
       "acl": [
-        "luci-app-transmission-web"
+        "luci-app-transmission-ui"
       ]
     }
   }

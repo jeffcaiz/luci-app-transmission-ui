@@ -2,7 +2,9 @@
 // Only use against the ephemeral local fixture. Never add a task to a live router.
 const { chromium } = require('playwright-core');
 const assert = require('node:assert/strict');
-const url = 'http://127.0.0.1:18981/cgi-bin/luci/admin/services/transmission';
+const base = 'http://127.0.0.1:18981/cgi-bin/luci/admin/services';
+const url = base + '/transmission-ui';
+const stockUrl = base + '/transmission';
 
 (async () => {
 	const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -11,16 +13,17 @@ const url = 'http://127.0.0.1:18981/cgi-bin/luci/admin/services/transmission';
 		const role = process.argv.includes('--stock') ? 'root' : (process.argv[2] || 'root');
 		const isZh = process.argv.includes('--zh');
 		const isAuthErr = process.argv.includes('--auth-error');
+		const isCoexist = process.argv.includes('--coexist');
 		console.log('Testing', role, process.argv.slice(3).join(' '));
 		page.setDefaultTimeout(9000);
-		await page.goto(url);
+		await page.goto(process.argv.includes('--stock') ? stockUrl : url);
 		await page.locator('#luci_username').fill(role);
 		await page.locator('#luci_password').fill(process.env.LAB_PASSWORD);
 
 		if (role === 'unrelated') {
 			await page.request.post(url, { form: { luci_username: role, luci_password: process.env.LAB_PASSWORD } });
 			assert.ok((await page.context().cookies(url)).some(c => c.name === 'sysauth_http'));
-			for (const part of ['/downloads', '/settings', '/bridge']) {
+			for (const part of ['/downloads', '/service', '/bridge']) {
 				const res = await page.request.get(url + part);
 				assert.equal(res.status(), 403);
 			}
@@ -28,23 +31,32 @@ const url = 'http://127.0.0.1:18981/cgi-bin/luci/admin/services/transmission';
 		}
 
 		await Promise.all([page.waitForNavigation(), page.locator('#luci_password').press('Enter')]);
-		await page.locator('#topmenu a[href$="/services/transmission"]').waitFor({ state: 'attached' });
-		assert.equal(await page.locator('#topmenu a[href$="/services/transmission"]').count(), 1);
-
 		if (process.argv.includes('--stock')) {
+			await page.locator('#topmenu a[href$="/services/transmission"]').waitFor({ state: 'attached' });
+			assert.equal(await page.locator('#topmenu a[href$="/services/transmission-ui"]').count(), 0);
 			await page.getByText('Transmission daemon is a simple bittorrent client', { exact: false }).first().waitFor();
-			assert.equal(await page.locator('#tabmenu a[href$="/downloads"]').count(), 0);
 			return console.log('PASS stock menu');
 		}
 
+		await page.locator('#topmenu a[href$="/services/transmission-ui"]').waitFor({ state: 'attached' });
+		assert.equal(await page.locator('#topmenu a[href$="/services/transmission-ui"]').count(), 1);
 		assert.equal(await page.locator('#tabmenu li.active a[href$="/downloads"]').count(), 1);
 
+		if (isCoexist) {
+			assert.equal(await page.locator('#topmenu a[href$="/services/transmission"]').count(), 1);
+			await page.goto(stockUrl);
+			await page.getByText('Transmission daemon is a simple bittorrent client', { exact: false }).first().waitFor();
+			return console.log('PASS independent coexistence with official luci-app-transmission');
+		}
+
 		if (isZh) {
+			const menuTitle = (await page.locator('#topmenu a[href$="/services/transmission-ui"]').innerText()).trim();
 			const dlTab = (await page.locator('#tabmenu a[href$="/downloads"]').innerText()).trim();
-			const svcTab = (await page.locator('#tabmenu a[href$="/settings"]').innerText()).trim();
+			const svcTab = (await page.locator('#tabmenu a[href$="/service"]').innerText()).trim();
+			assert.equal(menuTitle, 'Transmission 界面');
 			assert.equal(dlTab, '下载');
 			assert.equal(svcTab, '服务');
-			console.log('PASS LuCI native zh-cn menu tabs:', dlTab, svcTab);
+			console.log('PASS LuCI native zh-cn menu:', menuTitle, '|', dlTab, svcTab);
 		}
 
 		if (isAuthErr) {
@@ -58,10 +70,10 @@ const url = 'http://127.0.0.1:18981/cgi-bin/luci/admin/services/transmission';
 			return console.log('PASS 401 auth error reported cleanly');
 		}
 
-		await page.locator('#tabmenu a[href$="/settings"]').click();
+		await page.locator('#tabmenu a[href$="/service"]').click();
 		const probes = [];
 		page.on('request', r => {
-			if (r.url().endsWith('/bridge') && r.frame().url().endsWith('/settings') && r.postDataJSON()?.request?.method)
+			if (r.url().endsWith('/bridge') && r.frame().url().endsWith('/service') && r.postDataJSON()?.request?.method)
 				probes.push(r.url());
 		});
 
@@ -139,7 +151,7 @@ const url = 'http://127.0.0.1:18981/cgi-bin/luci/admin/services/transmission';
 		console.log('PASS sandbox and single login');
 
 		await page.frames().find(f => f.url() === 'about:srcdoc').evaluate(() => { document.cookie = 'display-mode=compact'; });
-		await page.waitForFunction(() => localStorage.getItem('luci.transmission.display-mode') === 'compact');
+		await page.waitForFunction(() => localStorage.getItem('luci.transmission-ui.display-mode') === 'compact');
 		await page.reload();
 		await frame.locator('#toolbar-open').waitFor();
 		assert.match(await page.frames().find(f => f.url() === 'about:srcdoc').evaluate(() => document.cookie), /display-mode=compact/);

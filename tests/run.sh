@@ -28,14 +28,11 @@ export LAB_PASSWORD
 printf '%s\n%s\n' "$LAB_PASSWORD" "$LAB_PASSWORD" | docker exec -i "$name" passwd root
 printf '%s\n' '{"rpc-port":19091,"rpc-url":"/custom/","rpc-bind-address":"127.0.0.1","rpc-authentication-required":false,"dht-enabled":false,"pex-enabled":false,"port-forwarding-enabled":false,"start-added-torrents":false}' | docker exec -i "$name" sh -c 'cat >/tmp/tr/settings.json'
 docker cp tests/board.uc "$name":/tmp/board.uc
-docker cp dist/luci-app-transmission-web-0.5.1-r3.apk "$name":/tmp/plugin.apk
-if run apk add --simulate --allow-untrusted /tmp/plugin.apk; then
- echo "Expected explicit conflict with official panel"; exit 1
-fi
+docker cp dist/luci-app-transmission-ui-0.5.2-r1.apk "$name":/tmp/plugin.apk
 run apk add transmission-daemon
-run apk del luci-app-transmission
 run apk info -e transmission-daemon
 run apk info -e transmission-web
+run apk info -e luci-app-transmission
 run uci set transmission.@transmission[0].enabled=1
 run uci set transmission.@transmission[0].config_dir=/tmp/tr
 run uci set transmission.@transmission[0].config_overwrite=0
@@ -52,8 +49,8 @@ for role in viewer writer unrelated; do
   uci add_list "rpcd.$section.read=luci-base"
   uci add_list "rpcd.$section.read=unauthenticated"
   case "$role" in
-    viewer) uci add_list "rpcd.$section.read=luci-app-transmission-web" ;;
-    writer) uci add_list "rpcd.$section.write=luci-app-transmission-web" ;;
+    viewer) uci add_list "rpcd.$section.read=luci-app-transmission-ui" ;;
+    writer) uci add_list "rpcd.$section.write=luci-app-transmission-ui" ;;
   esac
 done
 uci commit rpcd
@@ -67,8 +64,12 @@ docker exec -d "$name" uhttpd -f -p 0.0.0.0:80 -h /www -x /cgi-bin -u /ubus
 docker exec -d "$name" transmission-daemon -f -g /tmp/tr
 sleep 2
 NODE="${NODE_BIN:-node}"
+"$NODE" tests/lab.cjs root --coexist
 "$NODE" tests/lab.cjs unrelated
 "$NODE" tests/lab.cjs viewer
+run apk del luci-app-transmission
+run sh -c 'rm -f /tmp/luci-indexcache.*; killall -HUP rpcd'
+sleep 1
 "$NODE" tests/lab.cjs writer --native
 run sh -c 'test "$(uci get transmission.@transmission[0].speed_limit_up)" = 20'
 run uci set transmission.@transmission[0].config_overwrite=1
@@ -121,7 +122,7 @@ sleep 2
 docker exec -i "$name" sh -s <tests/restart.sh
 run uci set luci.main.lang=en
 run uci commit luci
-run apk del luci-app-transmission-web
+run apk del luci-app-transmission-ui
 run apk add luci-app-transmission
 run sh -c 'rm -f /tmp/luci-indexcache.*; killall -HUP rpcd'
 sleep 1
