@@ -17,8 +17,8 @@ const stockUrl = base + '/transmission';
 		console.log('Testing', role, process.argv.slice(3).join(' '));
 		page.setDefaultTimeout(9000);
 		await page.goto(process.argv.includes('--stock') ? stockUrl : url);
-		await page.locator('#luci_username').fill(role);
-		await page.locator('#luci_password').fill(process.env.TEST_PASSWORD);
+		await page.locator('input[name="luci_username"]').fill(role);
+		await page.locator('input[name="luci_password"]').fill(process.env.TEST_PASSWORD);
 
 		if (role === 'unrelated') {
 			await page.request.post(url, { form: { luci_username: role, luci_password: process.env.TEST_PASSWORD } });
@@ -30,7 +30,7 @@ const stockUrl = base + '/transmission';
 			return console.log('PASS no Transmission access');
 		}
 
-		await Promise.all([page.waitForNavigation(), page.locator('#luci_password').press('Enter')]);
+		await Promise.all([page.waitForNavigation(), page.locator('input[name="luci_password"]').press('Enter')]);
 		if (process.argv.includes('--stock')) {
 			await page.locator('#topmenu a[href$="/services/transmission"]').waitFor({ state: 'attached' });
 			assert.equal(await page.locator('#topmenu a[href$="/services/transmission-ui"]').count(), 0);
