@@ -61,7 +61,7 @@ if [ -z "${TEST_IMAGE:-}" ]; then
   run sed -i -e '/\/video\//d' -e '/\/telephony\//d' -e '/\/routing\//d' /etc/opkg/distfeeds.conf
   run opkg update || run opkg update
  fi
- install_deps() { pkg_add luci-app-transmission transmission-web luci-theme-bootstrap uhttpd uhttpd-mod-ubus rpcd-mod-luci ucode-mod-socket luci-mod-admin-full; }
+ install_deps() { pkg_add luci-app-transmission transmission-web luci-theme-bootstrap uhttpd uhttpd-mod-ubus uhttpd-mod-ucode rpcd-mod-luci ucode-mod-socket luci-mod-admin-full; }
  install_deps || install_deps || install_deps
 fi
 
@@ -116,7 +116,11 @@ docker exec -d "$name" ubusd
 sleep 1
 docker exec -d "$name" rpcd
 docker exec -d "$name" ucode /tmp/board.uc
-docker exec -d "$name" uhttpd -f -p 0.0.0.0:80 -h /www -x /cgi-bin -u /ubus
+if run test -f /usr/lib/uhttpd_ucode.so && run test -f /usr/share/ucode/luci/uhttpd.uc; then
+ docker exec -d "$name" uhttpd -f -p 0.0.0.0:80 -h /www -x /cgi-bin -u /ubus -o /cgi-bin/luci -O /usr/share/ucode/luci/uhttpd.uc
+else
+ docker exec -d "$name" uhttpd -f -p 0.0.0.0:80 -h /www -x /cgi-bin -u /ubus
+fi
 docker exec -d "$name" transmission-daemon -f -g /tmp/tr
 sleep 2
 
