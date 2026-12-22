@@ -6,7 +6,6 @@ LUCI_DEPENDS:=+luci-base +transmission-daemon +transmission-web +ucode-mod-socke
 LUCI_PKGARCH:=all
 
 PKG_LICENSE:=Apache-2.0
-PKG_MAINTAINER:=Jeff Cai <jeffcai@qq.com>
 
 include ../../luci.mk
 
