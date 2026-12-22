@@ -139,7 +139,8 @@ function attachFrameBridge(frame, onError, onSync) {
 			try {
 				// The iframe can request daemon RPC only. LuCI service actions belong to the parent.
 				const rpc = JSON.parse(data.body);
-				if (rpc?.jsonrpc !== '2.0' || typeof rpc.method !== 'string' || 'service' in rpc || 'assets' in rpc)
+				const validProto = rpc?.jsonrpc === '2.0' || (!('jsonrpc' in (rpc || {})) && (rpc?.arguments == null || typeof rpc.arguments === 'object'));
+				if (!validProto || typeof rpc.method !== 'string' || 'service' in rpc || 'assets' in rpc)
 					throw new Error('Invalid Transmission RPC');
 				const result = await bridge(data.body, data.sid);
 				onSync(result.sync);

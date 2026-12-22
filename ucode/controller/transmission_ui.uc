@@ -43,6 +43,11 @@ const UCI_NUMBERS = split(
 );
 const UCI_DIRECTORIES = ['download_dir', 'incomplete_dir', 'incomplete_dir_enabled'];
 const UCI_ALIASES = { seed_ratio_limit: 'ratio_limit', seed_ratio_limited: 'ratio_limit_enabled' };
+const LEGACY_KEYS = { seedRatioLimit: 'seed_ratio_limit', seedRatioLimited: 'seed_ratio_limited' };
+
+function normalizeKey(key) {
+	return LEGACY_KEYS[key] || replace(key, /-/g, '_');
+}
 
 const ERROR_MAP = {
 	connect: [503, 'Service Unavailable', 'Cannot connect to local Transmission daemon'],
@@ -83,18 +88,26 @@ function validPath(path) {
 }
 
 // Keep ordinary Transmission preferences under the daemon's control.
+// Accepts both Transmission 4.1+ JSON-RPC 2.0 and Transmission 4.0 legacy RPC.
 function allowed(q) {
-	if (type(q) != 'object' || q.jsonrpc !== '2.0' || !(q.method in ALLOWED_METHODS))
+	if (type(q) != 'object' || type(q.method) != 'string')
 		return false;
-	if (q.params != null && type(q.params) != 'object')
+	let jsonrpc = q.jsonrpc === '2.0';
+	if (!jsonrpc && 'jsonrpc' in q)
 		return false;
-	if (q.method == 'session_set') {
-		for (let key in q.params)
+	let method = jsonrpc ? q.method : replace(q.method, /-/g, '_');
+	if (!(method in ALLOWED_METHODS))
+		return false;
+	let params = jsonrpc ? q.params : q.arguments;
+	if (params != null && type(params) != 'object')
+		return false;
+	if (method == 'session_set') {
+		for (let key in params)
 			if (match(key, /^(rpc|script)(_|-|$)/i)) return false;
 	}
-	if (q.method == 'torrent_add' && q.params?.filename != null) {
-		return type(q.params.filename) == 'string' &&
-			match(q.params.filename, /^(magnet:\?|https?:\/\/)/i) != null;
+	if (method == 'torrent_add' && params?.filename != null) {
+		return type(params.filename) == 'string' &&
+			match(params.filename, /^(magnet:\?|https?:\/\/)/i) != null;
 	}
 	return true;
 }
@@ -195,7 +208,7 @@ function encodePreference(key, value) {
 	return null;
 }
 
-function savePreferences(params, sid, cfg) {
+function savePreferences(params, sid, cfg, jsonrpc) {
 	return withLock(() => {
 		let cursor = uciconfig.cursor();
 		let section = singleSection(cursor);
@@ -207,16 +220,22 @@ function savePreferences(params, sid, cfg) {
 
 		// Read back normalized values after success. Never copy arbitrary RPC fields into UCI.
 		let fields = keys(params);
-		push(fields, 'config_dir');
-		let reply = rpc(sprintf('%J', { jsonrpc: '2.0', id: 1, method: 'session_get', params: { fields } }), sid, cfg);
-		let current = json(reply.body).result;
-		if (!current || current.config_dir != config.config_dir)
+		let dirField = jsonrpc ? 'config_dir' : 'config-dir';
+		push(fields, dirField);
+		let req = jsonrpc
+			? { jsonrpc: '2.0', id: 1, method: 'session_get', params: { fields } }
+			: { method: 'session-get', arguments: { fields } };
+		let reply = rpc(sprintf('%J', req), sid, cfg);
+		let parsed = json(reply.body);
+		let current = jsonrpc ? parsed.result : parsed.arguments;
+		if (!current || current[dirField] != config.config_dir)
 			return { warning: 'different' };
 
 		let changed = false, remount = false, skipped = [];
-		for (let key in params) {
-			let value = encodePreference(key, current[key]);
-			if (value == null) { push(skipped, key); continue; }
+		for (let rawKey in params) {
+			let key = jsonrpc ? rawKey : normalizeKey(rawKey);
+			let value = encodePreference(key, current[rawKey]);
+			if (value == null) { push(skipped, rawKey); continue; }
 
 			let option = UCI_ALIASES[key] || key;
 			if (config[option] === value || (key in UCI_NUMBERS && config[option] != null && +config[option] == +value))
@@ -224,7 +243,7 @@ function savePreferences(params, sid, cfg) {
 
 			if (key in UCI_DIRECTORIES) {
 				// These values become privileged mkdir/chown and jail mounts on startup.
-				if (!canWriteUci()) { push(skipped, key); continue; }
+				if (!canWriteUci()) { push(skipped, rawKey); continue; }
 				remount = true;
 			}
 			if (!cursor.set(PKG, section, option, value)) die('set');
@@ -237,17 +256,21 @@ function savePreferences(params, sid, cfg) {
 
 function forward(q, sid) {
 	let cfg = endpoint();
-	// Stock Web UI sends notifications. Ask the daemon for an acknowledgement
+	let jsonrpc = q.jsonrpc === '2.0';
+	let method = jsonrpc ? q.method : replace(q.method, /-/g, '_');
+	let params = jsonrpc ? q.params : q.arguments;
+	// Stock 4.1 Web UI sends JSON-RPC notifications. Ask for an acknowledgement
 	// before committing, then preserve the caller's no-content response.
-	let notify = q.method == 'session_set' && !('id' in q);
+	let notify = jsonrpc && method == 'session_set' && !('id' in q);
 	if (notify) q.id = 'luci-save';
 
 	let reply = rpc(sprintf('%J', q), sid, cfg);
-	if (q.method == 'session_set' && reply.status == 200 && q.params) {
+	if (method == 'session_set' && reply.status == 200 && params) {
 		try {
 			let ack = json(reply.body);
-			if (!ack.error && ack.result != null)
-				reply.sync = savePreferences(q.params, sid, cfg);
+			let ok = jsonrpc ? (!ack.error && ack.result != null) : (ack.result == 'success');
+			if (ok)
+				reply.sync = savePreferences(params, sid, cfg, jsonrpc);
 			else if (notify)
 				reply.sync = { warning: 'rejected' };
 		} catch (e) {

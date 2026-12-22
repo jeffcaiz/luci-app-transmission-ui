@@ -222,6 +222,32 @@ const stockUrl = base + '/transmission';
 		console.log('PASS share ratio round trip');
 
 		if (isZh) {
+			// Verify Transmission 4.0 legacy RPC compatibility (hyphenated/camelCase fields)
+			async function legacyRpc(request) {
+				return page.evaluate(async ({ request }) => {
+					const body = { token: L.env.token, request };
+					for (let i = 0; i < 2; i++) {
+						const r = await fetch(location.pathname.replace(/downloads$/, 'bridge'), {
+							method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+						});
+						if (r.status !== 200) return r.status;
+						const data = await r.json();
+						if (data.status === 409) { body.sid = data.sid; continue; }
+						return { ...JSON.parse(data.body), sync: data.sync };
+					}
+				}, { request });
+			}
+			assert.equal(await legacyRpc({ method: 'session-set', arguments: { 'rpc-enabled': false } }), 403);
+			assert.equal(await legacyRpc({ method: 'session-set', arguments: { 'script-torrent-done-enabled': true } }), 403);
+			assert.equal(await legacyRpc({ method: 'session-close' }), 403);
+			const legGet = await legacyRpc({ method: 'session-get', arguments: { fields: ['config-dir'] } });
+			assert.equal(legGet.result, 'success');
+			assert.equal(legGet.arguments['config-dir'], '/tmp/tr-main');
+			const legSet = await legacyRpc({ method: 'session-set', arguments: { 'speed-limit-down': 555, seedRatioLimit: 2.5, seedRatioLimited: true } });
+			assert.equal(legSet.result, 'success');
+			assert.equal(legSet.sync.changed, true, JSON.stringify(legSet.sync));
+			console.log('PASS Transmission 4.0 legacy RPC and UCI write-back');
+
 			const web = page.frames().find(f => f.url() === 'about:srcdoc');
 			const res = await web.evaluate(async () => {
 				let sid = '';

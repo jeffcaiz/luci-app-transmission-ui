@@ -46,7 +46,7 @@ jobs:
           fi
 
       - name: Compile LuCI i18n catalog
-        run: node tools/po2lmo.cjs po/zh_Hans/transmission-ui.po root/usr/lib/lua/luci/i18n/transmission-ui.zh-cn.lmo
+        run: node tools/po2lmo.cjs po/zh_Hans/transmission-ui.po dist/transmission-ui.zh-cn.lmo
 
       - name: Build noarch APK in Alpine 3.23
         run: |

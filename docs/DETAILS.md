@@ -1,13 +1,13 @@
 # Details
 
-Technical reference for `luci-app-transmission-ui` (OpenWrt 25.12, Transmission 4.1, stock `transmission-web`).
+Technical reference for `luci-app-transmission-ui` (OpenWrt 24.10 / 25.12+, Transmission 4.0 / 4.1+, stock `transmission-web`).
 
 ## Design
 
 - **Single login via LuCI**: Connects to Transmission RPC on `127.0.0.1` without RPC authentication (`rpc_bind_address=127.0.0.1`, `rpc_authentication_required=false`), using LuCI session, CSRF token, and RPCD ACLs for access control.
 - **Sandboxed Web UI**: Loads stock `/usr/share/transmission/public_html/` assets into an opaque-origin `iframe` bridged over `MessageChannel`. Stock package files remain untouched.
 - **UCI persistence**: With stock `config_overwrite=1`, `session_set` changes are read back after acknowledgement and committed to the matching Transmission UCI section. Ordinary RPC methods are allow-listed; `rpc_*`, `script_*`, and local server paths in `torrent_add` are blocked.
-- **Native LuCI i18n**: `po/zh_Hans/transmission-ui.po` compiles via `tools/po2lmo.cjs` into `root/usr/lib/lua/luci/i18n/transmission-ui.zh-cn.lmo`.
+- **Native LuCI i18n**: Translations live in `po/templates/transmission-ui.pot` and `po/zh_Hans/transmission-ui.po`. OpenWrt's `luci.mk` builds `luci-i18n-transmission-ui-zh-cn` automatically; standalone APK builds compile `.lmo` into `dist/` via `tools/po2lmo.cjs`.
 
 ## Service Page
 
@@ -37,12 +37,10 @@ Uses its own menu route (`admin/services/transmission-ui`) and ACL group (`luci-
 
 ## Build from Source
 
-Requires Docker (and Node.js only if you modified `.po` translations):
+Requires Docker (and Node.js to bundle the Chinese `.lmo` catalog into the standalone APK):
 
 ```sh
-# Optional: recompile .lmo after editing po/zh_Hans/transmission-ui.po
-node tools/po2lmo.cjs po/zh_Hans/transmission-ui.po root/usr/lib/lua/luci/i18n/transmission-ui.zh-cn.lmo
-
+node tools/po2lmo.cjs po/zh_Hans/transmission-ui.po dist/transmission-ui.zh-cn.lmo
 docker run --rm --network none -v "$PWD:/src" alpine:3.23 sh /src/build.sh
 ```
 

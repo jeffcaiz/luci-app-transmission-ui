@@ -6,9 +6,14 @@ cd "$(dirname "$0")"
 stage=$(mktemp -d)
 hook="$stage.hook"
 trap 'rm -rf "$stage" "$hook"' EXIT
-mkdir -p "$stage/www" dist
+mkdir -p "$stage/www" "$stage/usr/share/ucode/luci" dist
 cp -R root/usr "$stage/"
+cp -R ucode/. "$stage/usr/share/ucode/luci/"
 cp -R htdocs/. "$stage/www/"
+if [ -f dist/transmission-ui.zh-cn.lmo ]; then
+ mkdir -p "$stage/usr/lib/lua/luci/i18n"
+ cp dist/transmission-ui.zh-cn.lmo "$stage/usr/lib/lua/luci/i18n/"
+fi
 find "$stage" -type d -exec chmod 755 {} +
 find "$stage" -type f -exec chmod 644 {} +
 

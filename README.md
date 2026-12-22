@@ -14,7 +14,7 @@ Embeds the stock Transmission Web UI inside OpenWrt LuCI (**Services → Transmi
 
 ## Install
 
-Targets **OpenWrt 25.12** (`apk`) with **Transmission 4.1**. Download the `.apk` from [Releases](https://github.com/jeffcaiz/luci-app-transmission-ui/releases) and run on OpenWrt:
+Targets **OpenWrt 24.10 / 25.12+** with **Transmission 4.0 / 4.1+**. For OpenWrt 25.12 (`apk`), download the `.apk` from [Releases](https://github.com/jeffcaiz/luci-app-transmission-ui/releases) and run on OpenWrt:
 
 ```sh
 apk update
