@@ -87,6 +87,17 @@ function validPath(path) {
 		index(path, '//') < 0 && index(path, '..') < 0;
 }
 
+function canAdmin() {
+	if (ctx.authuser == 'root') return true;
+	let grant = ubus.call('session', 'access', {
+		ubus_rpc_session: ctx.authsession,
+		scope: 'uci',
+		object: PKG,
+		'function': 'write'
+	});
+	return !!grant?.access;
+}
+
 // Keep ordinary Transmission preferences under the daemon's control.
 // Accepts both Transmission 4.1+ JSON-RPC 2.0 and Transmission 4.0 legacy RPC.
 // Returns null when allowed, or an error code ('admin_only' / 'forbidden').
@@ -127,17 +138,6 @@ function endpoint() {
 		port: validPort(port) ? port : 9091,
 		path: validPath(path) ? path : '/transmission/rpc'
 	};
-}
-
-function canAdmin() {
-	if (ctx.authuser == 'root') return true;
-	let grant = ubus.call('session', 'access', {
-		ubus_rpc_session: ctx.authsession,
-		scope: 'uci',
-		object: PKG,
-		'function': 'write'
-	});
-	return !!grant?.access;
 }
 
 function rpc(body, sid, cfg) {
