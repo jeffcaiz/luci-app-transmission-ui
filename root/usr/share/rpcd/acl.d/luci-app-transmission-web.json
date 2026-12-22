@@ -15,15 +15,5 @@
         ]
       }
     }
-  },
-  "luci-app-transmission-web-config": {
-    "description": "Configure the local Transmission RPC connection",
-    "write": {
-      "transmission-web": {
-        "service": [
-          "configure"
-        ]
-      }
-    }
   }
 }

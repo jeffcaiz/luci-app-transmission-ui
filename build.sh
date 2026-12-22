@@ -10,9 +10,9 @@ cp -R root/usr "$stage/"
 cp -R htdocs/. "$stage/www/"
 find "$stage" -type d -exec chmod 755 {} +
 find "$stage" -type f -exec chmod 644 {} +
-apk mkpkg --info name:luci-app-transmission-web --info version:0.5.0-r1 \
+apk mkpkg --info name:luci-app-transmission-web --info version:0.5.1-r3 \
  --info arch:noarch --info license:Apache-2.0 \
  --info "description:Transmission downloads tab with LuCI session authentication" \
  --info 'depends:luci-base transmission-daemon transmission-web ucode-mod-socket !luci-app-transmission' \
- --files "$stage" --output dist/luci-app-transmission-web-0.5.0-r1.apk
+ --files "$stage" --output dist/luci-app-transmission-web-0.5.1-r3.apk
 sha256sum dist/*.apk > dist/SHA256SUMS

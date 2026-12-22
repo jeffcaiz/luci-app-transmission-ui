@@ -6,7 +6,7 @@ LUCI_DEPENDS:=+luci-base +transmission-daemon +transmission-web +ucode-mod-socke
 LUCI_EXTRA_DEPENDS:=!luci-app-transmission
 LUCI_PKGARCH:=all
 PKG_LICENSE:=Apache-2.0
-PKG_VERSION:=0.5.0
-PKG_RELEASE:=1
+PKG_VERSION:=0.5.1
+PKG_RELEASE:=3
 
 include ../../luci.mk

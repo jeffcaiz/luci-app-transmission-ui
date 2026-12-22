@@ -5,6 +5,8 @@ on:
     paths:
       - 'htdocs/**'
       - 'root/**'
+      - 'po/**'
+      - 'tools/**'
       - 'tests/**'
       - 'build.sh'
       - 'Makefile'
@@ -23,8 +25,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build APK
+      - name: Compile LuCI i18n and build APK
         run: |
+          node tools/po2lmo.cjs po/zh_Hans/transmission-web.po root/usr/lib/lua/luci/i18n/transmission-web.zh-cn.lmo
           docker run --rm --network none -v "${{ github.workspace }}:/src" alpine:3.23 sh /src/build.sh
           sha256sum -c dist/SHA256SUMS
 

@@ -28,6 +28,7 @@ jobs:
           sh -n build.sh tests/run.sh tests/restart.sh
           node --check htdocs/luci-static/resources/view/transmission_service.js
           node --check htdocs/luci-static/resources/view/transmission_web.js
+          node --check tools/po2lmo.cjs
           node --check tests/lab.cjs
           for f in root/usr/share/luci/menu.d/*.json root/usr/share/rpcd/acl.d/*.json; do
             node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$f"
@@ -43,6 +44,9 @@ jobs:
               exit 1
             fi
           fi
+
+      - name: Compile LuCI i18n catalog
+        run: node tools/po2lmo.cjs po/zh_Hans/transmission-web.po root/usr/lib/lua/luci/i18n/transmission-web.zh-cn.lmo
 
       - name: Build noarch APK in Alpine 3.23
         run: |

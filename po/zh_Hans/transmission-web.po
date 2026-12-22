@@ -1,0 +1,172 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+
+msgid "Downloads"
+msgstr "下载"
+
+msgid "Service"
+msgstr "服务"
+
+msgid "Loading…"
+msgstr "正在加载…"
+
+msgid "Running"
+msgstr "运行中"
+
+msgid "Stopped"
+msgstr "已停止"
+
+msgid "Restart"
+msgstr "重启"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Start"
+msgstr "启动"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Service status"
+msgstr "服务状态"
+
+msgid "Status"
+msgstr "状态"
+
+msgid "Actions"
+msgstr "操作"
+
+msgid "Daemon settings"
+msgstr "服务设置"
+
+msgid "Data directory"
+msgstr "任务数据目录"
+
+msgid "Stores torrent files and download progress. Point this to persistent storage, otherwise tasks are lost on reboot."
+msgstr "存放种子文件和下载进度。请设置为持久化存储目录（如外接硬盘或数据分区），默认的 /tmp 目录在路由器重启后会清空任务列表。"
+
+msgid "Default"
+msgstr "默认"
+
+msgid "Off"
+msgstr "关闭"
+
+msgid "Fast"
+msgstr "快速"
+
+msgid "Full"
+msgstr "完全"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "File permissions"
+msgstr "文件权限"
+
+msgid "Default (022)"
+msgstr "默认 (022)"
+
+msgid "Group read/write (002)"
+msgstr "同组可读写 (002)"
+
+msgid "All read/write (000)"
+msgstr "所有人可读写 (000)"
+
+msgid "Custom (%s)"
+msgstr "自定义 (%s)"
+
+msgid "Advanced settings"
+msgstr "高级设置"
+
+msgid "Run as user"
+msgstr "运行用户"
+
+msgid "Run as group"
+msgstr "运行用户组"
+
+msgid "Memory cache (MB)"
+msgstr "内存缓存 (MB)"
+
+msgid "Disk preallocation"
+msgstr "磁盘空间预分配"
+
+msgid "Saved. Restart Transmission to apply changes."
+msgstr "已保存。请重启 Transmission 使更改生效。"
+
+msgid "Saved."
+msgstr "已保存。"
+
+msgid "No changes."
+msgstr "未做更改。"
+
+msgid "Pending UCI changes. Save or revert them before editing here."
+msgstr "UCI 有未提交的更改，请先保存或撤销后再在此修改。"
+
+msgid "Invalid value."
+msgstr "输入值无效。"
+
+msgid "Multiple or missing Transmission UCI sections."
+msgstr "未找到或存在多个 Transmission UCI 配置节。"
+
+msgid "Save failed."
+msgstr "保存失败。"
+
+msgid "Active transfers will be interrupted. Continue?"
+msgstr "正在传输的任务会暂时中断，继续吗？"
+
+msgid "Request failed."
+msgstr "请求失败。"
+
+msgid "Manage the Transmission service here. Open %s to manage torrents and preferences."
+msgstr "在这里管理 Transmission 服务。打开 %s 管理下载任务和偏好设置。"
+
+msgid "This account has read-only access. Managing downloads requires Transmission write access."
+msgstr "当前账号只有查看权限。管理下载需要 Transmission 的写权限。"
+
+msgid "Loading Transmission…"
+msgstr "正在加载 Transmission…"
+
+msgid "Dismiss"
+msgstr "关闭"
+
+msgid "Cannot connect to local Transmission daemon. Check that the service is running on 127.0.0.1."
+msgstr "无法连接本机 Transmission 服务，请确认服务正在运行且监听 127.0.0.1。"
+
+msgid "Transmission requires RPC authentication. Disable RPC authentication on 127.0.0.1 to use this panel."
+msgstr "Transmission 当前开启了 RPC 认证。请在 127.0.0.1 本地监听下关闭 RPC 认证后再使用本面板。"
+
+msgid "Transmission RPC request timed out."
+msgstr "Transmission RPC 请求超时。"
+
+msgid "Request or response exceeds size limit."
+msgstr "请求或响应超出大小限制。"
+
+msgid "Transmission request failed."
+msgstr "Transmission 请求失败。"
+
+msgid "Pending UCI changes. Preferences were not saved to UCI."
+msgstr "UCI 有未提交的更改，本次偏好未写入 UCI。"
+
+msgid "The daemon does not match a single UCI configuration. Preferences were not saved to UCI."
+msgstr "当前服务与 UCI 配置无法一一对应，本次偏好未写入 UCI。"
+
+msgid "Could not save preferences to UCI. Changes may be lost on restart."
+msgstr "偏好写入 UCI 失败，重启后可能丢失。"
+
+msgid "Transmission rejected the change."
+msgstr "Transmission 拒绝了本次修改。"
+
+msgid "Not saved to UCI: %s"
+msgstr "以下设置未写入 UCI：%s"
+
+msgid "Directories saved. New paths may require a service restart."
+msgstr "目录已保存。新路径可能需要重启服务才能访问。"
+
+msgid "Transmission is currently stopped."
+msgstr "Transmission 服务当前未运行。"
+
+msgid "Open Service"
+msgstr "前往服务页"
