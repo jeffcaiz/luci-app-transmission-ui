@@ -119,31 +119,16 @@ const stockUrl = base + '/transmission';
 		assert.equal(badSettings.status(), role === 'root' ? 400 : 403);
 
 		const blocked = await page.request.post(url + '/bridge', {
-			data: { token: accessToken, request: { service: role === 'viewer' ? 'stop' : 'enable' } }
+			data: { token: accessToken, request: { service: role === 'root' ? 'enable' : 'stop' } }
 		});
 		assert.equal(blocked.status(), 403);
 
-		if (role === 'viewer')
+		if (role !== 'root')
 			assert.equal(await page.locator('#view button').count(), 1);
 		assert.deepEqual(probes, []);
 		console.log('PASS standalone default tab, status and controls without RPC probes');
 
-		let bridgeCalls = 0;
-		page.on('request', r => { if (r.url().endsWith('/bridge')) bridgeCalls++; });
 		await hint.locator('a').click();
-
-		if (role === 'viewer') {
-			await page.getByText('Managing downloads requires Transmission write access.', { exact: false }).waitFor();
-			assert.equal(bridgeCalls, 0);
-			assert.equal(await page.locator('iframe[title="Transmission"]').count(), 0);
-			const token = await page.evaluate(() => L.env.token);
-			assert.ok(token);
-			for (const request of [{ assets: true }, { id: 1, jsonrpc: '2.0', method: 'session_get' }]) {
-				const res = await page.request.post(url + '/bridge', { data: { token, request } });
-				assert.equal(res.status(), 403);
-			}
-			return console.log('PASS read-only notice and backend protection');
-		}
 
 		const frame = page.frameLocator('iframe[title="Transmission"]');
 		await frame.locator('#toolbar-open').waitFor();
@@ -189,27 +174,36 @@ const stockUrl = base + '/transmission';
 			return;
 		}
 
-		const changed = await rpc('session_set', {
-			download_dir: '/tmp/tr/downloads',
-			incomplete_dir: '/tmp/tr/partial',
-			incomplete_dir_enabled: true,
-			lpd_enabled: false,
-			peer_port: 45124,
-			port_forwarding_enabled: false
-		});
 		if (role === 'writer') {
+			assert.equal(await rpc('session_set', { download_dir: '/tmp/tr/downloads' }), 403);
+			assert.equal(await rpc('session_set', { incomplete_dir: '/tmp/tr/partial' }), 403);
+			const changed = await rpc('session_set', {
+				lpd_enabled: false,
+				peer_port: 45124,
+				port_forwarding_enabled: false
+			});
 			assert.equal(changed.sync.changed, true, JSON.stringify(changed.sync));
-			assert.ok(changed.sync.skipped.includes('download_dir'));
+			assert.deepEqual(changed.sync.skipped, []);
+			assert.equal((await rpc('session_get')).result.peer_port, 45124);
+			console.log('PASS writer directory denied upfront and peer port saved');
 		} else {
+			const changed = await rpc('session_set', {
+				download_dir: '/tmp/tr/downloads',
+				incomplete_dir: '/tmp/tr/partial',
+				incomplete_dir_enabled: true,
+				lpd_enabled: false,
+				peer_port: 45124,
+				port_forwarding_enabled: false
+			});
 			assert.equal(changed.sync.remount, true, JSON.stringify(changed.sync));
 			assert.deepEqual(changed.sync.skipped, []);
+			const dirs = (await rpc('session_get')).result;
+			assert.equal(dirs.download_dir, '/tmp/tr/downloads');
+			assert.equal(dirs.incomplete_dir, '/tmp/tr/partial');
+			assert.equal(dirs.incomplete_dir_enabled, true);
+			assert.equal(dirs.peer_port, 45124);
+			console.log('PASS admin directories and peer port');
 		}
-		const dirs = (await rpc('session_get')).result;
-		assert.equal(dirs.download_dir, '/tmp/tr/downloads');
-		assert.equal(dirs.incomplete_dir, '/tmp/tr/partial');
-		assert.equal(dirs.incomplete_dir_enabled, true);
-		assert.equal(dirs.peer_port, 45124);
-		console.log('PASS directories and peer port');
 
 		await rpc('session_set', { seed_ratio_limit: 3, seed_ratio_limited: true });
 		const ratio = (await rpc('session_get')).result;

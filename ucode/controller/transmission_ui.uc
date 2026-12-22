@@ -89,27 +89,32 @@ function validPath(path) {
 
 // Keep ordinary Transmission preferences under the daemon's control.
 // Accepts both Transmission 4.1+ JSON-RPC 2.0 and Transmission 4.0 legacy RPC.
-function allowed(q) {
+// Returns null when allowed, or an error code ('admin_only' / 'forbidden').
+function checkRpc(q) {
 	if (type(q) != 'object' || type(q.method) != 'string')
-		return false;
+		return 'forbidden';
 	let jsonrpc = q.jsonrpc === '2.0';
 	if (!jsonrpc && 'jsonrpc' in q)
-		return false;
+		return 'forbidden';
 	let method = jsonrpc ? q.method : replace(q.method, /-/g, '_');
 	if (!(method in ALLOWED_METHODS))
-		return false;
+		return 'forbidden';
 	let params = jsonrpc ? q.params : q.arguments;
 	if (params != null && type(params) != 'object')
-		return false;
+		return 'forbidden';
 	if (method == 'session_set') {
-		for (let key in params)
-			if (match(key, /^(rpc|script)(_|-|$)/i)) return false;
+		for (let key in params) {
+			if (match(key, /^(rpc|script)(_|-|$)/i)) return 'forbidden';
+			let norm = jsonrpc ? key : normalizeKey(key);
+			if ((norm in UCI_DIRECTORIES) && !canAdmin()) return 'admin_only';
+		}
 	}
 	if (method == 'torrent_add' && params?.filename != null) {
-		return type(params.filename) == 'string' &&
-			match(params.filename, /^(magnet:\?|https?:\/\/)/i) != null;
+		if (type(params.filename) != 'string' ||
+		    match(params.filename, /^(magnet:\?|https?:\/\/)/i) == null)
+			return 'forbidden';
 	}
-	return true;
+	return null;
 }
 
 function endpoint() {
@@ -124,7 +129,7 @@ function endpoint() {
 	};
 }
 
-function canWriteUci() {
+function canAdmin() {
 	if (ctx.authuser == 'root') return true;
 	let grant = ubus.call('session', 'access', {
 		ubus_rpc_session: ctx.authsession,
@@ -243,7 +248,7 @@ function savePreferences(params, sid, cfg, jsonrpc) {
 
 			if (key in UCI_DIRECTORIES) {
 				// These values become privileged mkdir/chown and jail mounts on startup.
-				if (!canWriteUci()) { push(skipped, rawKey); continue; }
+				if (!canAdmin()) { push(skipped, rawKey); continue; }
 				remount = true;
 			}
 			if (!cursor.set(PKG, section, option, value)) die('set');
@@ -371,7 +376,7 @@ function saveSettings(q) {
 }
 
 function ensureEnabled() {
-	if (!canWriteUci()) return;
+	if (!canAdmin()) return;
 	let cursor = uciconfig.cursor();
 	let section = singleSection(cursor);
 	if (!section || length(cursor.changes(PKG)?.[PKG])) return;
@@ -400,22 +405,18 @@ function readEnvelope() {
 	return json(http.content() || join('', chunks));
 }
 
-function handleService(q, permissions) {
+function handleService(q) {
 	if (q.service == 'status') {
 		let state = serviceStatus();
-		state.can_config = ('write' in permissions) && canWriteUci();
+		state.can_admin = canAdmin();
 		http.write_json(state);
 		return;
 	}
-	if (!('write' in permissions)) {
+	if (!canAdmin()) {
 		http.status(403, 'Forbidden');
 		return;
 	}
 	if (q.service == 'save_settings') {
-		if (!canWriteUci()) {
-			http.status(403, 'Forbidden');
-			return;
-		}
 		let res = saveSettings(q);
 		if (res.status)
 			http.status(res.status, res.status == 409 ? 'Conflict' : 'Bad Request');
@@ -438,7 +439,7 @@ return {
 		http.prepare_content('application/json');
 
 		let permissions = ctx.authacl?.['access-group']?.['luci-app-transmission-ui'];
-		let authorized = ctx.authsession && ctx.authtoken && ('write' in permissions || 'read' in permissions);
+		let authorized = ctx.authsession && ctx.authtoken && ('write' in permissions);
 		if (!authorized || http.getenv('REQUEST_METHOD') != 'POST' || http.getenv('CONTENT_TYPE') != 'application/json') {
 			http.status(403, 'Forbidden');
 			return;
@@ -453,11 +454,7 @@ return {
 
 			let q = envelope.request;
 			if (q?.service != null) {
-				handleService(q, permissions);
-				return;
-			}
-			if (!('write' in permissions)) {
-				http.status(403, 'Forbidden');
+				handleService(q);
 				return;
 			}
 			if (q?.assets === true) {
@@ -468,9 +465,15 @@ return {
 				});
 				return;
 			}
-			if (!allowed(q)) {
+			let deny = checkRpc(q);
+			if (deny) {
 				http.status(403, 'Forbidden');
-				http.write_json({ error: 'RPC method or option not allowed' });
+				http.write_json({
+					code: deny,
+					error: deny == 'admin_only'
+						? 'Changing download directories requires administrator permissions'
+						: 'RPC method or option not allowed'
+				});
 				return;
 			}
 			http.write_json(forward(q, envelope.sid));

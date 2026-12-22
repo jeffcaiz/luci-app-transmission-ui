@@ -1,13 +1,6 @@
 {
   "luci-app-transmission-ui": {
-    "description": "Access Transmission status and manage the shared download queue",
-    "read": {
-      "transmission-ui": {
-        "service": [
-          "status"
-        ]
-      }
-    },
+    "description": "Manage the Transmission download queue via LuCI",
     "write": {
       "transmission-ui": {
         "service": [

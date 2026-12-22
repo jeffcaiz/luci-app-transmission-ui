@@ -48,14 +48,13 @@ run uci set transmission.@transmission[0].rpc_bind_address=127.0.0.1
 run uci set transmission.@transmission[0].rpc_authentication_required=false
 run uci commit transmission
 docker exec -i "$name" sh -s <<'EOF'
-for role in viewer writer unrelated; do
+for role in writer unrelated; do
   section=$(uci add rpcd login)
   uci set "rpcd.$section.username=$role"
   uci set "rpcd.$section.password=\$p\$root"
   uci add_list "rpcd.$section.read=luci-base"
   uci add_list "rpcd.$section.read=unauthenticated"
   case "$role" in
-    viewer) uci add_list "rpcd.$section.read=luci-app-transmission-ui" ;;
     writer) uci add_list "rpcd.$section.write=luci-app-transmission-ui" ;;
   esac
 done
@@ -76,7 +75,6 @@ sleep 2
 NODE="${NODE_BIN:-node}"
 "$NODE" tests/e2e.cjs root --coexist
 "$NODE" tests/e2e.cjs unrelated
-"$NODE" tests/e2e.cjs viewer
 run apk del luci-app-transmission
 run sh -c 'rm -f /tmp/luci-indexcache.*; killall -HUP rpcd'
 sleep 1

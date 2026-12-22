@@ -85,10 +85,11 @@ function bootstrap(initial) {
 
 function rpcErrorMessage(err) {
 	const messages = {
-		connect: _('Cannot connect to local Transmission daemon. Check that the service is running on 127.0.0.1.'),
-		auth:    _('Transmission requires RPC authentication. Disable RPC authentication on 127.0.0.1 to use this panel.'),
-		timeout: _('Transmission RPC request timed out.'),
-		size:    _('Request or response exceeds size limit.')
+		connect:    _('Cannot connect to local Transmission daemon. Check that the service is running on 127.0.0.1.'),
+		auth:       _('Transmission requires RPC authentication. Disable RPC authentication on 127.0.0.1 to use this panel.'),
+		timeout:    _('Transmission RPC request timed out.'),
+		size:       _('Request or response exceeds size limit.'),
+		admin_only: _('Changing download directories requires administrator permissions.')
 	};
 	return messages[err.code] || (_('Transmission request failed.') + ' ' + err.message);
 }
@@ -96,14 +97,14 @@ function rpcErrorMessage(err) {
 function syncWarningMessage(sync) {
 	if (!sync) return '';
 	const warnings = {
-		pending:   _('Pending UCI changes. Preferences were not saved to UCI.'),
-		different: _('The daemon does not match a single UCI configuration. Preferences were not saved to UCI.'),
-		failed:    _('Could not save preferences to UCI. Changes may be lost on restart.'),
+		pending:   _('There are unsaved router configuration changes. Preferences will not persist after a restart.'),
+		different: _('The running Transmission instance does not match router settings. Preferences will not persist after a restart.'),
+		failed:    _('Could not save preferences to router settings. Changes may be lost on restart.'),
 		rejected:  _('Transmission rejected the change.')
 	};
 	const lines = [];
 	if (sync.warning && warnings[sync.warning]) lines.push(warnings[sync.warning]);
-	if (sync.skipped?.length) lines.push(_('Not saved to UCI: %s').replace('%s', sync.skipped.join(', ')));
+	if (sync.skipped?.length) lines.push(_('Temporary only (resets on restart): %s').replace('%s', sync.skipped.join(', ')));
 	if (sync.remount) lines.push(_('Directories saved. New paths may require a service restart.'));
 	return lines.join(' ');
 }
@@ -166,12 +167,6 @@ return view.extend({
 	handleReset: null,
 
 	render() {
-		if (!L.hasViewPermission()) {
-			return E('div', { 'class': 'alert-message notice', role: 'status' }, [
-				_('This account has read-only access. Managing downloads requires Transmission write access.')
-			]);
-		}
-
 		const box = E('div', {}, [_('Loading Transmission…')]);
 		const frame = E('iframe', {
 			title: 'Transmission',
@@ -205,13 +200,14 @@ return view.extend({
 			bridge('{"assets":true}')
 		]).then(([status, assets]) => {
 			if (!status?.running) {
-				box.replaceChildren(E('div', { 'class': 'alert-message notice' }, [
-					E('p', {}, [_('Transmission is currently stopped.')]),
-					E('a', {
+				const items = [E('p', {}, [_('Transmission is currently stopped.')])];
+				if (status?.can_admin) {
+					items.push(E('a', {
 						'class': 'btn cbi-button cbi-button-action',
 						href: L.url('admin', 'services', 'transmission-ui', 'service')
-					}, [_('Open Service')])
-				]));
+					}, [_('Open Service')]));
+				}
+				box.replaceChildren(E('div', { 'class': 'alert-message notice' }, items));
 				return;
 			}
 			frame.srcdoc = buildSrcdoc(assets);

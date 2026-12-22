@@ -24,12 +24,11 @@ Users with UCI write access to `transmission` (such as `root`) can edit OpenWrt 
 
 ## Access & Permissions
 
-| LuCI ACL grant | Service | Downloads |
+| LuCI grant | Downloads | Service |
 | --- | --- | --- |
-| None | Hidden | No access |
-| `luci-app-transmission-ui` read | Status and read-only data directory | Notice only |
-| `luci-app-transmission-ui` write | Start / stop / restart | Full queue and ordinary preferences |
-| Write + `uci` `transmission` write (or `root`) | Also edit daemon settings | Also persist directory changes to UCI |
+| None | Hidden (`403`) | Hidden (`403`) |
+| `luci-app-transmission-ui` | Full queue and ordinary preferences (directory changes require admin) | Read-only status and data directory |
+| `luci-app-transmission-ui` + `uci` `transmission` write (or `root`) | Also change and persist download directories | Start / stop / restart and edit service settings |
 
 ## Coexistence with `luci-app-transmission`
 
@@ -44,6 +43,7 @@ This repository follows the standard `openwrt/luci` application layout (`Makefil
 ./scripts/feeds update base luci
 mkdir -p feeds/luci/applications/luci-app-transmission-ui
 cp -a /path/to/repo/{Makefile,htdocs,root,ucode,po} feeds/luci/applications/luci-app-transmission-ui/
+./scripts/feeds update -i
 ./scripts/feeds install luci-app-transmission-ui
 printf 'CONFIG_PACKAGE_luci-app-transmission-ui=m\nCONFIG_PACKAGE_luci-i18n-transmission-ui-zh-cn=m\n' >> .config
 make defconfig

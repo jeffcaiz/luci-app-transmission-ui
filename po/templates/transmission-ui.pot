@@ -41,7 +41,7 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
-msgid "Daemon settings"
+msgid "Service settings"
 msgstr ""
 
 msgid "Data directory"
@@ -104,13 +104,13 @@ msgstr ""
 msgid "No changes."
 msgstr ""
 
-msgid "Pending UCI changes. Save or revert them before editing here."
+msgid "There are unsaved router configuration changes. Apply or revert them first."
 msgstr ""
 
 msgid "Invalid value."
 msgstr ""
 
-msgid "Multiple or missing Transmission UCI sections."
+msgid "Transmission configuration is missing or has duplicate entries."
 msgstr ""
 
 msgid "Save failed."
@@ -123,9 +123,6 @@ msgid "Request failed."
 msgstr ""
 
 msgid "Manage the Transmission service here. Open %s to manage torrents and preferences."
-msgstr ""
-
-msgid "This account has read-only access. Managing downloads requires Transmission write access."
 msgstr ""
 
 msgid "Loading Transmission…"
@@ -146,22 +143,25 @@ msgstr ""
 msgid "Request or response exceeds size limit."
 msgstr ""
 
+msgid "Changing download directories requires administrator permissions."
+msgstr ""
+
 msgid "Transmission request failed."
 msgstr ""
 
-msgid "Pending UCI changes. Preferences were not saved to UCI."
+msgid "There are unsaved router configuration changes. Preferences will not persist after a restart."
 msgstr ""
 
-msgid "The daemon does not match a single UCI configuration. Preferences were not saved to UCI."
+msgid "The running Transmission instance does not match router settings. Preferences will not persist after a restart."
 msgstr ""
 
-msgid "Could not save preferences to UCI. Changes may be lost on restart."
+msgid "Could not save preferences to router settings. Changes may be lost on restart."
 msgstr ""
 
 msgid "Transmission rejected the change."
 msgstr ""
 
-msgid "Not saved to UCI: %s"
+msgid "Temporary only (resets on restart): %s"
 msgstr ""
 
 msgid "Directories saved. New paths may require a service restart."

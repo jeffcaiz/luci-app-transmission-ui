@@ -103,6 +103,7 @@ jobs:
                 "${GITHUB_WORKSPACE}/ucode" \
                 "${GITHUB_WORKSPACE}/po" \
                 "$pkg_dir/"
+          ./scripts/feeds update -i
           ./scripts/feeds install luci-app-transmission-ui
           printf 'CONFIG_PACKAGE_luci-app-transmission-ui=m\nCONFIG_PACKAGE_luci-i18n-transmission-ui-zh-cn=m\n' >> .config
           make defconfig

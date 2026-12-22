@@ -42,7 +42,7 @@ msgstr "状态"
 msgid "Actions"
 msgstr "操作"
 
-msgid "Daemon settings"
+msgid "Service settings"
 msgstr "服务设置"
 
 msgid "Data directory"
@@ -105,14 +105,14 @@ msgstr "已保存。"
 msgid "No changes."
 msgstr "未做更改。"
 
-msgid "Pending UCI changes. Save or revert them before editing here."
-msgstr "UCI 有未提交的更改，请先保存或撤销后再在此修改。"
+msgid "There are unsaved router configuration changes. Apply or revert them first."
+msgstr "路由器有未应用的配置更改，请先保存应用或撤销后再修改。"
 
 msgid "Invalid value."
 msgstr "输入值无效。"
 
-msgid "Multiple or missing Transmission UCI sections."
-msgstr "未找到或存在多个 Transmission UCI 配置节。"
+msgid "Transmission configuration is missing or has duplicate entries."
+msgstr "未找到 Transmission 配置，或存在多个重复配置项。"
 
 msgid "Save failed."
 msgstr "保存失败。"
@@ -125,9 +125,6 @@ msgstr "请求失败。"
 
 msgid "Manage the Transmission service here. Open %s to manage torrents and preferences."
 msgstr "在这里管理 Transmission 服务。打开 %s 管理下载任务和偏好设置。"
-
-msgid "This account has read-only access. Managing downloads requires Transmission write access."
-msgstr "当前账号只有查看权限。管理下载需要 Transmission 的写权限。"
 
 msgid "Loading Transmission…"
 msgstr "正在加载 Transmission…"
@@ -147,23 +144,26 @@ msgstr "Transmission RPC 请求超时。"
 msgid "Request or response exceeds size limit."
 msgstr "请求或响应超出大小限制。"
 
+msgid "Changing download directories requires administrator permissions."
+msgstr "修改下载目录需要管理员权限。"
+
 msgid "Transmission request failed."
 msgstr "Transmission 请求失败。"
 
-msgid "Pending UCI changes. Preferences were not saved to UCI."
-msgstr "UCI 有未提交的更改，本次偏好未写入 UCI。"
+msgid "There are unsaved router configuration changes. Preferences will not persist after a restart."
+msgstr "路由器有未应用的配置更改，本次偏好在重启后可能丢失。"
 
-msgid "The daemon does not match a single UCI configuration. Preferences were not saved to UCI."
-msgstr "当前服务与 UCI 配置无法一一对应，本次偏好未写入 UCI。"
+msgid "The running Transmission instance does not match router settings. Preferences will not persist after a restart."
+msgstr "当前运行的服务与路由器配置不一致，本次偏好在重启后可能丢失。"
 
-msgid "Could not save preferences to UCI. Changes may be lost on restart."
-msgstr "偏好写入 UCI 失败，重启后可能丢失。"
+msgid "Could not save preferences to router settings. Changes may be lost on restart."
+msgstr "无法将偏好保存到路由器配置，重启后可能丢失。"
 
 msgid "Transmission rejected the change."
 msgstr "Transmission 拒绝了本次修改。"
 
-msgid "Not saved to UCI: %s"
-msgstr "以下设置未写入 UCI：%s"
+msgid "Temporary only (resets on restart): %s"
+msgstr "仅本次生效（重启后恢复）：%s"
 
 msgid "Directories saved. New paths may require a service restart."
 msgstr "目录已保存。新路径可能需要重启服务才能访问。"

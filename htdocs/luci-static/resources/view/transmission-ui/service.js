@@ -63,9 +63,9 @@ function preallocSelect(current) {
 
 function saveErrorMessage(err) {
 	const msgs = {
-		pending: _('Pending UCI changes. Save or revert them before editing here.'),
+		pending: _('There are unsaved router configuration changes. Apply or revert them first.'),
 		invalid: _('Invalid value.'),
-		different: _('Multiple or missing Transmission UCI sections.')
+		different: _('Transmission configuration is missing or has duplicate entries.')
 	};
 	return msgs[err.code] || (_('Save failed.') + ' ' + err.message);
 }
@@ -74,9 +74,9 @@ function buildSettingsSection(state, isRunning) {
 	if (!state.single_section) return null;
 
 	const cfg = state.settings || {};
-	if (!state.can_config) {
+	if (!state.can_admin) {
 		return E('div', { 'class': 'cbi-section' }, [
-			E('h3', {}, [_('Daemon settings')]),
+			E('h3', {}, [_('Service settings')]),
 			row(_('Data directory'), E('span', {}, [cfg.config_dir || '—']))
 		]);
 	}
@@ -113,7 +113,7 @@ function buildSettingsSection(state, isRunning) {
 	const note = E('span', { role: 'status', style: 'margin-left:.75em' });
 
 	const form = E('form', { 'class': 'cbi-section' }, [
-		E('h3', {}, [_('Daemon settings')]),
+		E('h3', {}, [_('Service settings')]),
 		row(
 			_('Data directory'),
 			configDir,
@@ -169,7 +169,6 @@ return view.extend({
 	handleReset: null,
 
 	render() {
-		const writable = L.hasViewPermission();
 		const statusBadge = E('strong', {}, [_('Loading…')]);
 		const actionBar = E('div', { style: 'display:flex;gap:.5em;flex-wrap:wrap;align-items:center' });
 		const banner = E('div', { 'class': 'alert-message warning', style: 'display:none' });
@@ -191,7 +190,7 @@ return view.extend({
 			statusBadge.style.color = state.running ? '#2e7d32' : '#9e2a2b';
 
 			const buttons = [];
-			if (writable) {
+			if (state.can_admin) {
 				if (state.running) {
 					buttons.push(actionButton('restart', _('Restart'), 'cbi-button-apply'));
 					buttons.push(actionButton('stop', _('Stop'), 'cbi-button-negative'));
