@@ -45,11 +45,12 @@ jobs:
                 "${GITHUB_WORKSPACE}/ucode" \
                 "${GITHUB_WORKSPACE}/po" \
                 "$pkg_dir/"
+          sed -i '/^include \.\.\/\.\.\/luci\.mk/i PKG_VERSION:=0.0.1\nPKG_RELEASE:=1\nPKG_PO_VERSION:=0.0.1-r1' "$pkg_dir/Makefile"
           ./scripts/feeds update -i
           ./scripts/feeds install luci-app-transmission-ui
           printf 'CONFIG_PACKAGE_luci-app-transmission-ui=m\nCONFIG_PACKAGE_luci-i18n-transmission-ui-zh-cn=m\n' >> .config
           make defconfig
-          make package/luci-app-transmission-ui/compile PKG_VERSION=0.0.1 PKG_RELEASE=1 PKG_PO_VERSION=0.0.1-r1 V=s
+          make package/luci-app-transmission-ui/compile V=s
           mkdir -p "${GITHUB_WORKSPACE}/dist"
           find bin/packages -type f \( -name 'luci-app-transmission-ui*.apk' -o -name 'luci-i18n-transmission-ui-*.apk' \) -exec cp -v {} "${GITHUB_WORKSPACE}/dist/" \;
 

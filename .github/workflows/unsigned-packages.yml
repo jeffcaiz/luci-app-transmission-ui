@@ -103,15 +103,12 @@ jobs:
                 "${GITHUB_WORKSPACE}/ucode" \
                 "${GITHUB_WORKSPACE}/po" \
                 "$pkg_dir/"
+          sed -i "/^include \.\.\/\.\.\/luci\.mk/i PKG_VERSION:=${{ steps.ver.outputs.pkg_ver }}\nPKG_RELEASE:=${{ steps.ver.outputs.pkg_rel }}\nPKG_PO_VERSION:=${{ steps.ver.outputs.pkg_po_ver }}" "$pkg_dir/Makefile"
           ./scripts/feeds update -i
           ./scripts/feeds install luci-app-transmission-ui
           printf 'CONFIG_PACKAGE_luci-app-transmission-ui=m\nCONFIG_PACKAGE_luci-i18n-transmission-ui-zh-cn=m\n' >> .config
           make defconfig
-          make package/luci-app-transmission-ui/compile \
-            PKG_VERSION="${{ steps.ver.outputs.pkg_ver }}" \
-            PKG_RELEASE="${{ steps.ver.outputs.pkg_rel }}" \
-            PKG_PO_VERSION="${{ steps.ver.outputs.pkg_po_ver }}" \
-            V=s
+          make package/luci-app-transmission-ui/compile V=s
           mkdir -p "${GITHUB_WORKSPACE}/dist"
           find bin/packages -type f \( \
             -name 'luci-app-transmission-ui*.${{ matrix.format }}' -o \
