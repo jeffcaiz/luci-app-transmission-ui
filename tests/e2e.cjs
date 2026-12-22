@@ -18,10 +18,10 @@ const stockUrl = base + '/transmission';
 		page.setDefaultTimeout(9000);
 		await page.goto(process.argv.includes('--stock') ? stockUrl : url);
 		await page.locator('#luci_username').fill(role);
-		await page.locator('#luci_password').fill(process.env.LAB_PASSWORD);
+		await page.locator('#luci_password').fill(process.env.TEST_PASSWORD);
 
 		if (role === 'unrelated') {
-			await page.request.post(url, { form: { luci_username: role, luci_password: process.env.LAB_PASSWORD } });
+			await page.request.post(url, { form: { luci_username: role, luci_password: process.env.TEST_PASSWORD } });
 			assert.ok((await page.context().cookies(url)).some(c => c.name === 'sysauth_http'));
 			for (const part of ['/downloads', '/service', '/bridge']) {
 				const res = await page.request.get(url + part);

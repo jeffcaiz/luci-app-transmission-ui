@@ -4,7 +4,7 @@ import {connect} from 'ubus';
 loop.init();
 let conn=connect();
 let board=conn.publish('system',{board:{call:function(req){
- req.reply({hostname:'OpenWrt-lab',release:{description:'OpenWrt 25.12.6'}});
+ req.reply({hostname:'OpenWrt-test',release:{description:'OpenWrt 25.12.6'}});
 }}});
 let svc=conn.publish('service',{list:{args:{name:'test'},call:function(req){
  req.reply({transmission:{instances:{main:{running:true}}}});

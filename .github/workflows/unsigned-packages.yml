@@ -1,0 +1,160 @@
+name: Unsigned Standalone Packages (OpenWrt SDK)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Validate syntax and metadata
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check shell, JS, and JSON syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh -n tests/run.sh tests/restart.sh
+          node --check htdocs/luci-static/resources/view/transmission-ui/downloads.js
+          node --check htdocs/luci-static/resources/view/transmission-ui/service.js
+          node --check tests/e2e.cjs
+          for f in root/usr/share/luci/menu.d/*.json root/usr/share/rpcd/acl.d/*.json; do
+            node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$f"
+          done
+
+  sdk-build:
+    name: Build unsigned ${{ matrix.format }} (OpenWrt ${{ matrix.openwrt }})
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - openwrt: '24.10.5'
+            format: 'ipk'
+          - openwrt: '25.12.6'
+            format: 'apk'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine package version
+        id: ver
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            raw="${GITHUB_REF_NAME#v}"
+            case "$raw" in
+              *-r*)
+                pkg_ver="${raw%-r*}"
+                pkg_rel="${raw##*-r}"
+                ;;
+              *)
+                pkg_ver="$raw"
+                pkg_rel="1"
+                ;;
+            esac
+          else
+            ts=$(git log -1 --format=%ct)
+            pkg_ver="0.0.$(date -u -d "@$ts" +%Y%m%d)"
+            pkg_rel="1"
+          fi
+          echo "pkg_ver=${pkg_ver}" >> "$GITHUB_OUTPUT"
+          echo "pkg_rel=${pkg_rel}" >> "$GITHUB_OUTPUT"
+          echo "pkg_po_ver=${pkg_ver}-r${pkg_rel}" >> "$GITHUB_OUTPUT"
+
+      - name: Download and verify official OpenWrt SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://downloads.openwrt.org/releases/${{ matrix.openwrt }}/targets/x86/64"
+          curl -fsSL "$base/sha256sums" -o /tmp/sdk.sha256sums
+          sdk_name=$(awk '/openwrt-sdk-.*Linux-x86_64\.tar\.(zst|xz)/ { print $2 }' /tmp/sdk.sha256sums | sed 's/^\*//' | head -n1)
+          test -n "$sdk_name"
+          curl -fsSL "$base/$sdk_name" -o "/tmp/$sdk_name"
+          grep -F "$sdk_name" /tmp/sdk.sha256sums | (cd /tmp && sha256sum -c -)
+          mkdir -p /tmp/sdk
+          tar --strip-components=1 -xf "/tmp/$sdk_name" -C /tmp/sdk
+
+      - name: Compile packages via official luci.mk
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /tmp/sdk
+          ./scripts/feeds update base luci
+          pkg_dir="feeds/luci/applications/luci-app-transmission-ui"
+          mkdir -p "$pkg_dir"
+          cp -a "${GITHUB_WORKSPACE}/Makefile" \
+                "${GITHUB_WORKSPACE}/htdocs" \
+                "${GITHUB_WORKSPACE}/root" \
+                "${GITHUB_WORKSPACE}/ucode" \
+                "${GITHUB_WORKSPACE}/po" \
+                "$pkg_dir/"
+          ./scripts/feeds install luci-app-transmission-ui
+          printf 'CONFIG_PACKAGE_luci-app-transmission-ui=m\nCONFIG_PACKAGE_luci-i18n-transmission-ui-zh-cn=m\n' >> .config
+          make defconfig
+          make package/luci-app-transmission-ui/compile \
+            PKG_VERSION="${{ steps.ver.outputs.pkg_ver }}" \
+            PKG_RELEASE="${{ steps.ver.outputs.pkg_rel }}" \
+            PKG_PO_VERSION="${{ steps.ver.outputs.pkg_po_ver }}" \
+            V=s
+          mkdir -p "${GITHUB_WORKSPACE}/dist"
+          find bin/packages -type f \( \
+            -name 'luci-app-transmission-ui*.${{ matrix.format }}' -o \
+            -name 'luci-i18n-transmission-ui-*.${{ matrix.format }}' \
+          \) -exec cp -v {} "${GITHUB_WORKSPACE}/dist/" \;
+          ls -lh "${GITHUB_WORKSPACE}/dist/"
+
+      - name: Upload unsigned ${{ matrix.format }} packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-openwrt-${{ matrix.openwrt }}-${{ matrix.format }}
+          path: dist/*.${{ matrix.format }}
+          if-no-files-found: error
+
+  release:
+    name: Publish unsigned packages to GitHub Release
+    needs: sdk-build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download built packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: unsigned-openwrt-*
+          path: dist
+          merge-multiple: true
+
+      - name: Generate release checksums
+        run: |
+          (cd dist && sha256sum *.ipk *.apk > SHA256SUMS)
+          ls -lh dist/
+          cat dist/SHA256SUMS
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.ipk dist/*.apk dist/SHA256SUMS --clobber
+          else
+            gh release create "$TAG" dist/*.ipk dist/*.apk dist/SHA256SUMS --title "$TAG" --generate-notes
+          fi
