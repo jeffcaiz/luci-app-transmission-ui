@@ -54,10 +54,11 @@ GitHub Actions (`.github/workflows/unsigned-packages.yml`) automates this across
 
 ## Tests
 
-Build the OpenWrt 25.12 `.apk` packages into `dist/` first (main package + optional `zh-cn` package), then run on Linux with Docker, `curl`, OpenSSL, Node.js, `playwright-core`, and Chrome:
+Build the OpenWrt packages into `dist/` first (main package + optional `zh-cn` package), then run on Linux with Docker, `curl`, OpenSSL, Node.js, `playwright-core`, and Chrome:
 
 ```sh
-sh tests/run.sh
+sh tests/run.sh                         # OpenWrt 25.12.6 (apk)
+OPENWRT_VERSION=24.10.5 sh tests/run.sh # OpenWrt 24.10.5 (opkg)
 ```
 
-Boots an ephemeral OpenWrt 25.12.6 container on `127.0.0.1:18981` and tests coexistence with `luci-app-transmission`, ACL isolation, `zh-cn` i18n, Transmission 4.0/4.1 RPC and UCI write-back + daemon restart, torrent upload/removal, and logout invalidation.
+Boots an ephemeral OpenWrt 25.12.6 or 24.10.5 container on `127.0.0.1:18981` and tests coexistence with `luci-app-transmission`, ACL isolation, `zh-cn` i18n, Transmission 4.0/4.1 RPC and UCI write-back + daemon restart, torrent upload/removal, and logout invalidation.

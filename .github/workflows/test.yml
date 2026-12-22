@@ -17,18 +17,26 @@ permissions:
 
 jobs:
   e2e:
-    name: OpenWrt 25.12 Docker E2E
+    name: OpenWrt ${{ matrix.openwrt }} Docker E2E (${{ matrix.format }})
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - openwrt: '24.10.5'
+            format: 'ipk'
+          - openwrt: '25.12.6'
+            format: 'apk'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build unsigned APK via official OpenWrt 25.12.6 SDK
+      - name: Build unsigned ${{ matrix.format }} via official OpenWrt ${{ matrix.openwrt }} SDK
         shell: bash
         run: |
           set -euo pipefail
-          base="https://downloads.openwrt.org/releases/25.12.6/targets/x86/64"
+          base="https://downloads.openwrt.org/releases/${{ matrix.openwrt }}/targets/x86/64"
           curl -fsSL "$base/sha256sums" -o /tmp/sdk.sha256sums
           sdk_name=$(awk '/openwrt-sdk-.*Linux-x86_64\.tar\.(zst|xz)/ { print $2 }' /tmp/sdk.sha256sums | sed 's/^\*//' | head -n1)
           curl -fsSL "$base/$sdk_name" -o "/tmp/$sdk_name"
@@ -52,7 +60,10 @@ jobs:
           make defconfig
           make package/luci-app-transmission-ui/compile V=s
           mkdir -p "${GITHUB_WORKSPACE}/dist"
-          find bin/packages -type f \( -name 'luci-app-transmission-ui*.apk' -o -name 'luci-i18n-transmission-ui-*.apk' \) -exec cp -v {} "${GITHUB_WORKSPACE}/dist/" \;
+          find bin/packages -type f \( \
+            -name 'luci-app-transmission-ui*.${{ matrix.format }}' -o \
+            -name 'luci-i18n-transmission-ui-*.${{ matrix.format }}' \
+          \) -exec cp -v {} "${GITHUB_WORKSPACE}/dist/" \;
 
       - name: Install playwright-core
         run: npm --prefix /tmp/pw install --no-save playwright-core
@@ -60,4 +71,5 @@ jobs:
       - name: Run integration tests
         env:
           NODE_PATH: /tmp/pw/node_modules
+          OPENWRT_VERSION: ${{ matrix.openwrt }}
         run: sh tests/run.sh
