@@ -7,8 +7,6 @@ LUCI_PKGARCH:=all
 
 PKG_LICENSE:=Apache-2.0
 PKG_MAINTAINER:=Jeff Cai <jeffcai@qq.com>
-PKG_VERSION:=0.5.2
-PKG_RELEASE:=1
 
 include ../../luci.mk
 

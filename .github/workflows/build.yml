@@ -33,14 +33,12 @@ jobs:
           for f in root/usr/share/luci/menu.d/*.json root/usr/share/rpcd/acl.d/*.json; do
             node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$f"
           done
-          mk_ver=$(sed -n 's/^PKG_VERSION:=//p' Makefile)
-          mk_rel=$(sed -n 's/^PKG_RELEASE:=//p' Makefile)
-          expected="${mk_ver}-r${mk_rel}"
-          grep -Fq -- "--info version:${expected}" build.sh
-          grep -Fq -- "dist/luci-app-transmission-ui-${expected}.apk" build.sh
+          ver=$(sed -n 's/^VERSION=//p' build.sh)
+          base_ver="${ver%-r*}"
+          test -n "$ver"
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            if [ "${GITHUB_REF_NAME}" != "v${mk_ver}" ] && [ "${GITHUB_REF_NAME}" != "v${expected}" ]; then
-              echo "Tag ${GITHUB_REF_NAME} does not match Makefile version (v${mk_ver} or v${expected})" >&2
+            if [ "${GITHUB_REF_NAME}" != "v${base_ver}" ] && [ "${GITHUB_REF_NAME}" != "v${ver}" ]; then
+              echo "Tag ${GITHUB_REF_NAME} does not match build.sh VERSION (v${base_ver} or v${ver})" >&2
               exit 1
             fi
           fi

@@ -28,7 +28,8 @@ export LAB_PASSWORD
 printf '%s\n%s\n' "$LAB_PASSWORD" "$LAB_PASSWORD" | docker exec -i "$name" passwd root
 printf '%s\n' '{"rpc-port":19091,"rpc-url":"/custom/","rpc-bind-address":"127.0.0.1","rpc-authentication-required":false,"dht-enabled":false,"pex-enabled":false,"port-forwarding-enabled":false,"start-added-torrents":false}' | docker exec -i "$name" sh -c 'cat >/tmp/tr/settings.json'
 docker cp tests/board.uc "$name":/tmp/board.uc
-docker cp dist/luci-app-transmission-ui-0.5.2-r1.apk "$name":/tmp/plugin.apk
+ver=$(sed -n 's/^VERSION=//p' build.sh)
+docker cp "dist/luci-app-transmission-ui-${ver}.apk" "$name":/tmp/plugin.apk
 run apk add transmission-daemon
 run apk info -e transmission-daemon
 run apk info -e transmission-web
